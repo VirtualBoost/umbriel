@@ -22,9 +22,10 @@ vrr = "always"
 | `touchpad_scroll_factor`  | unset   | Touchpad scroll speed multiplier, 0.1 to 10.0. See [Touchpad scroll speed](#touchpad-scroll-speed).                         |
 | `vrr`                     | output  | Override the output's [VRR](display-features.md#variable-refresh-rate) policy: `"disabled"`, `"always"`, or `"fullscreen"`. |
 | `tearing`                 | client  | Request (`true`) or veto (`false`) [tearing](display-features.md#tearing).                                                  |
+| `direct_scanout`          | output  | Allow (`true`) or prevent (`false`) [direct scanout](display-features.md#direct-scanout) for the window.                    |
 | `hdr`                     | output  | Override the output's [HDR](display-features.md#hdr) policy.                                                                |
 
-`vrr`, `tearing`, and `hdr` apply while the window is focused. A window rule's `vrr = "fullscreen"` follows the window's own fullscreen state.
+`vrr`, `tearing`, and `hdr` apply while the window is focused. A window rule's `vrr = "fullscreen"` follows the window's own fullscreen state. `direct_scanout` applies while the window is fullscreen on the output's active workspace, the only time it can be scanned out.
 
 ## Fullscreen inside a window
 
@@ -66,6 +67,13 @@ tearing = true
 ```
 
 Tearing also needs `tearing = true` on the output; see [Tearing](display-features.md#tearing).
+
+```toml
+# Keep one game composited when direct scanout makes it flicker
+[[window_rule]]
+match.app_id = "^game\\.exe$"
+direct_scanout = false
+```
 
 ## Keep compositor shortcuts
 

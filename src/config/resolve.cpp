@@ -407,6 +407,9 @@ namespace umbriel {
       if (rule.allowTearing) {
         resolved.allowTearing = rule.allowTearing;
       }
+      if (rule.directScanout) {
+        resolved.directScanout = rule.directScanout;
+      }
       if (rule.hdr) {
         resolved.hdr = rule.hdr;
       }

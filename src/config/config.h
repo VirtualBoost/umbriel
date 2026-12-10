@@ -412,6 +412,10 @@ namespace umbriel {
   ) {
     return windowMode ? vrrEnabled(*windowMode, windowFullscreen) : vrrEnabled(outputMode, outputFullscreen);
   }
+  // A fullscreen window's rule decides direct scanout in either direction; without one the output setting does.
+  constexpr bool directScanoutEnabled(bool outputAllowed, std::optional<bool> windowOverride) {
+    return windowOverride.value_or(outputAllowed);
+  }
   constexpr bool tearingEnabled(bool outputAllowed, std::optional<bool> windowOverride, bool clientHintAsync) {
     return outputAllowed && windowOverride.value_or(clientHintAsync);
   }
@@ -602,6 +606,8 @@ namespace umbriel {
     // Overrides the client's tearing-control hint. Omitted follows the hint,
     // true forces async preference, and false vetoes it.
     std::optional<bool> allowTearing;
+    // Overrides the output's direct_scanout while the window is the output's fullscreen window.
+    std::optional<bool> directScanout;
     std::optional<HdrMode> hdr;
     std::optional<double> dimBehind;
     std::optional<double> opacity; // 0.0-1.0
@@ -705,6 +711,7 @@ namespace umbriel {
           && blockCapture == other.blockCapture
           && vrr == other.vrr
           && allowTearing == other.allowTearing
+          && directScanout == other.directScanout
           && hdr == other.hdr
           && dimBehind == other.dimBehind
           && opacity == other.opacity
@@ -785,6 +792,7 @@ namespace umbriel {
     std::optional<bool> blockCapture;
     std::optional<VrrMode> vrr;
     std::optional<bool> allowTearing;
+    std::optional<bool> directScanout;
     std::optional<HdrMode> hdr;
     std::optional<double> dimBehind;
     std::optional<double> opacity;

@@ -102,6 +102,10 @@ namespace umbriel {
       return std::ranges::any_of(rules, [](const WindowRule& rule) { return rule.attachToParent.has_value(); });
     }
 
+    bool decidesDirectScanout(const std::vector<WindowRule>& rules) {
+      return std::ranges::any_of(rules, [](const WindowRule& rule) { return rule.directScanout.has_value(); });
+    }
+
     bool sameOutputDirectScanoutPolicy(const OutputRule* before, const OutputRule* after) {
       static const OutputRule defaults;
       const OutputRule& lhs = before != nullptr ? *before : defaults;
@@ -223,8 +227,10 @@ namespace umbriel {
     const bool tearingPolicy = outputNamesChanged
         || outputProjectionChanged(before, after, sameOutputTearingPolicy)
         || !sameWindowTearingPolicy(before, after);
-    const bool directScanoutPolicy =
-        outputNamesChanged || outputProjectionChanged(before, after, sameOutputDirectScanoutPolicy);
+    const bool directScanoutPolicy = outputNamesChanged
+        || outputProjectionChanged(before, after, sameOutputDirectScanoutPolicy)
+        || (before.windowRules != after.windowRules
+            && (decidesDirectScanout(before.windowRules) || decidesDirectScanout(after.windowRules)));
     const bool workspaceInventory = outputNamesChanged
         || outputProjectionChanged(before, after, sameWorkspaceInventory)
         || before.workspaces.emptyAbove != after.workspaces.emptyAbove

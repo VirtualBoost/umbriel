@@ -547,6 +547,7 @@ UMBRIEL_TEST(windowRulesMergeMatchingFieldsInOrder) {
   app.focusOnActivate = false;
   app.vrr = VrrMode::Disabled;
   app.allowTearing = false;
+  app.directScanout = false;
   app.allowShortcutsInhibit = false;
   app.hdr = umbriel::HdrMode::Off;
   app.defaultPosition = umbriel::WindowPosition{
@@ -562,6 +563,7 @@ UMBRIEL_TEST(windowRulesMergeMatchingFieldsInOrder) {
   title.focusOnActivate = true;
   title.vrr = VrrMode::Always;
   title.allowTearing = true;
+  title.directScanout = true;
   title.allowShortcutsInhibit = true;
   title.hdr = umbriel::HdrMode::On;
   title.defaultPinned = false;
@@ -590,6 +592,7 @@ UMBRIEL_TEST(windowRulesMergeMatchingFieldsInOrder) {
   CHECK(resolved.focusOnActivate && *resolved.focusOnActivate);
   CHECK(resolved.vrr == VrrMode::Always);
   CHECK(resolved.allowTearing && *resolved.allowTearing);
+  CHECK(resolved.directScanout && *resolved.directScanout);
   CHECK(resolved.allowShortcutsInhibit && *resolved.allowShortcutsInhibit);
   CHECK(resolved.hdr == umbriel::HdrMode::On);
 
@@ -599,6 +602,7 @@ UMBRIEL_TEST(windowRulesMergeMatchingFieldsInOrder) {
   CHECK(appOnly.defaultScrollingColumnOrder && *appOnly.defaultScrollingColumnOrder == 20);
   CHECK(appOnly.vrr == VrrMode::Disabled);
   CHECK(appOnly.allowTearing && !*appOnly.allowTearing);
+  CHECK(appOnly.directScanout && !*appOnly.directScanout);
   CHECK(appOnly.allowShortcutsInhibit && !*appOnly.allowShortcutsInhibit);
   CHECK(appOnly.hdr == umbriel::HdrMode::Off);
 
@@ -1337,6 +1341,13 @@ UMBRIEL_TEST(tearingRequiresTheOutputGateAndUsesTheWindowOverride) {
   CHECK(!umbriel::tearingEnabled(true, std::nullopt, false));
   CHECK(umbriel::tearingEnabled(true, true, false));
   CHECK(!umbriel::tearingEnabled(true, false, true));
+}
+
+UMBRIEL_TEST(directScanoutWindowOverrideWinsOverTheOutputInBothDirections) {
+  CHECK(umbriel::directScanoutEnabled(true, std::nullopt));
+  CHECK(!umbriel::directScanoutEnabled(false, std::nullopt));
+  CHECK(!umbriel::directScanoutEnabled(true, false));
+  CHECK(umbriel::directScanoutEnabled(false, true));
 }
 
 UMBRIEL_TEST(layerRulesMergeMatchingFieldsInOrder) {

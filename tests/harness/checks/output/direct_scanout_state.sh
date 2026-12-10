@@ -173,3 +173,16 @@ if (($(grep -c "output 'HEADLESS-1': direct scanout o" "$UMBRIEL_LOG") != 2)); t
   echo "expected two direct scanout log lines: $(grep "direct scanout" "$UMBRIEL_LOG")"
   exit 1
 fi
+
+# The fullscreen window's rule overrides the output in both directions: it enables scanout on an output that disables
+# it, and vetoes it on one that allows it (a game whose brightness flickers as scanout starts and stops).
+printf '\n[[window_rule]]\nmatch.title = "^direct-scanout$"\ndirect_scanout = true\n' >> "$UMBRIEL_CONFIG"
+"$UMBRIEL" msg config-reload > /dev/null
+await_query ".active and .reason == null and .window.id == \"$window_id\"" \
+  "a window rule did not enable scanout on an output that disables it"
+
+sed -i 's/^direct_scanout = false$/direct_scanout = swap/; s/^direct_scanout = true$/direct_scanout = false/;
+  s/^direct_scanout = swap$/direct_scanout = true/' "$UMBRIEL_CONFIG"
+"$UMBRIEL" msg config-reload > /dev/null
+await_query '.active == false and .reason == "disabled" and .window == null' \
+  "a window rule did not veto scanout on an output that allows it"

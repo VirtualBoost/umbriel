@@ -82,14 +82,19 @@ for mode in toplevel subsurface subsurface-desync; do
   request 'content 2'
   expect_request true true 'PQ unknown peak with SDR frame average 203'
   expect_peak 0
+  # The owner keeps HDR out of fullscreen: switching back would blank the display twice (alt-tab in a game).
   request windowed
-  expect_request false false 'HDR metadata on a windowed surface'
+  expect_request true false 'HDR owner left fullscreen'
   request fullscreen
   expect_request true true 'HDR metadata restored to fullscreen'
   request unset
   expect_request false true 'metadata removed from fullscreen'
   request 'content 0'
   expect_request false true 'PQ SDR cap restored after unset'
+  # Only fullscreen content can claim HDR; windowed HDR content that never owned it leaves the output in SDR.
+  request windowed
+  request 'content 1'
+  expect_request false false 'HDR metadata gained while windowed'
 
   kill -TERM "$client_pid"
   wait "$client_pid" 2>/dev/null || true
@@ -97,4 +102,4 @@ for mode in toplevel subsurface subsurface-desync; do
   "$UMBRIEL" settle > /dev/null
 done
 
-echo "automatic HDR follows committed content peaks, preserving SDR-limited PQ and unknown-peak HDR across fullscreen and child surfaces"
+echo "automatic HDR follows committed content peaks, preserving SDR-limited PQ and unknown-peak HDR across fullscreen and child surfaces, and keeps its owner out of fullscreen"

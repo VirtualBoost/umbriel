@@ -263,7 +263,13 @@ namespace umbriel {
     FormatCommitResult
     commitConfiguredFrame(const wlr_output_state& state, bool stageGeometry, bool* deferredForPageFlip);
     bool autoHdrEligible(const View* view) const;
-    View* findAutoHdrCandidate() const;
+    // Every HDR switch is a modeset that blanks the display, so the window that switched the output to HDR keeps it
+    // there while it stays mapped on this output with HDR content: leaving fullscreen, the active workspace, or focus
+    // (alt-tabbing out of an HDR game) does not switch back to SDR.
+    bool autoHdrOwnerHolds(const View* view) const;
+    // Keep or re-pick the automatic HDR owner. `leaving` is a window being removed, which can no longer own HDR.
+    void refreshAutoHdrOwner(HdrMode mode, const View* leaving = nullptr);
+    View* findAutoHdrCandidate(const View* leaving = nullptr) const;
     bool configuredVrrEnabled() const;
     void setHdrFallbackReason(std::string_view reason);
     void setBitDepthFallbackReason(std::string_view reason);

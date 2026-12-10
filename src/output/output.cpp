@@ -1408,26 +1408,32 @@ namespace umbriel {
     return m_server->surfaceTreeHdrDescription(view->rootSurface()) != nullptr;
   }
 
-  View* Output::findAutoHdrCandidate() const {
-    const auto candidate =
-        std::ranges::find_if(m_server->views(), [this](const auto& view) { return autoHdrEligible(view.get()); });
+  bool Output::autoHdrOwnerHolds(const View* view) const {
+    return view != nullptr
+        && view->mapped()
+        && view->currentOutput() == this
+        && m_server->surfaceTreeHdrDescription(view->rootSurface()) != nullptr;
+  }
+
+  View* Output::findAutoHdrCandidate(const View* leaving) const {
+    const auto candidate = std::ranges::find_if(m_server->views(), [this, leaving](const auto& view) {
+      return view.get() != leaving && autoHdrEligible(view.get());
+    });
     return candidate != m_server->views().end() ? candidate->get() : nullptr;
+  }
+
+  void Output::refreshAutoHdrOwner(HdrMode mode, const View* leaving) {
+    if (mode != HdrMode::Auto) {
+      m_autoHdrOwner = nullptr;
+    } else if (m_autoHdrOwner == leaving || !autoHdrOwnerHolds(m_autoHdrOwner)) {
+      m_autoHdrOwner = findAutoHdrCandidate(leaving);
+    }
   }
 
   void Output::updateHdr() {
     const HdrMode mode = hdrMode();
-    if (mode == HdrMode::Fullscreen) {
-      m_autoHdrOwner = nullptr;
-      m_fullscreenHdrRequested = hasFullscreenView();
-    } else if (mode == HdrMode::Auto) {
-      m_fullscreenHdrRequested = false;
-      if (!autoHdrEligible(m_autoHdrOwner)) {
-        m_autoHdrOwner = findAutoHdrCandidate();
-      }
-    } else {
-      m_fullscreenHdrRequested = false;
-      m_autoHdrOwner = nullptr;
-    }
+    m_fullscreenHdrRequested = mode == HdrMode::Fullscreen && hasFullscreenView();
+    refreshAutoHdrOwner(mode);
 
     if (m_hdrTransition.pending(m_output->enabled, hdrRequested())) {
       scheduleFullFrame();
@@ -1440,7 +1446,7 @@ namespace umbriel {
       m_fullscreenHdrRequested = false;
     }
     if (m_autoHdrOwner == view) {
-      m_autoHdrOwner = nullptr;
+      refreshAutoHdrOwner(hdrMode(), view);
     }
     if (m_hdrTransition.pending(m_output->enabled, hdrRequested())) {
       scheduleFullFrame();
@@ -1482,18 +1488,8 @@ namespace umbriel {
       m_dpmsOff = false;
     }
     const HdrMode nextHdrMode = hdrMode();
-    if (nextHdrMode == HdrMode::Auto) {
-      m_fullscreenHdrRequested = false;
-      if (!autoHdrEligible(m_autoHdrOwner)) {
-        m_autoHdrOwner = findAutoHdrCandidate();
-      }
-    } else if (nextHdrMode == HdrMode::Fullscreen) {
-      m_autoHdrOwner = nullptr;
-      m_fullscreenHdrRequested = hasFullscreenView();
-    } else {
-      m_autoHdrOwner = nullptr;
-      m_fullscreenHdrRequested = false;
-    }
+    m_fullscreenHdrRequested = nextHdrMode == HdrMode::Fullscreen && hasFullscreenView();
+    refreshAutoHdrOwner(nextHdrMode);
     if (!applyConfiguredState()) {
       m_desktopEnabled = previousDesktopEnabled;
       m_dpmsOff = previousDpmsOff;

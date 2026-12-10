@@ -200,6 +200,8 @@ namespace umbriel {
     View* tearingCandidate() const;
     void resetTearingState();
     void applyDirectScanoutConfig();
+    // The output's direct scanout policy with `fullscreen`'s window rule applied; null applies the output's alone.
+    bool directScanoutAllowed(View* fullscreen) const;
     void applyCursorConfig();
     // Compare the live hardware cursor against the snapshot and, when it
     // changed and a cursor-metadata consumer wants it, damage the box it left

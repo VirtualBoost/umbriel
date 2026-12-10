@@ -835,8 +835,17 @@ namespace umbriel {
     wlr_output_schedule_frame(m_output);
   }
 
+  bool Output::directScanoutAllowed(View* fullscreen) const {
+    return directScanoutEnabled(
+        configuredDirectScanoutEnabled(),
+        fullscreen != nullptr ? fullscreen->resolvedRules().directScanout : std::nullopt
+    );
+  }
+
   void Output::applyDirectScanoutConfig() {
-    wlr_scene_output_set_direct_scanout_enabled(m_sceneOutput, configuredDirectScanoutEnabled());
+    wlr_scene_output_set_direct_scanout_enabled(m_sceneOutput, directScanoutAllowed(tearingCandidate()));
+    // Window rules resolve after a reload; the next frame applies them.
+    wlr_output_schedule_frame(m_output);
   }
 
   void Output::setHdrFallbackReason(std::string_view reason) {
@@ -2272,6 +2281,9 @@ namespace umbriel {
     const int externalLocks = externalRenderLocks();
     View* tearingView = tearingCandidate();
     const bool tearingPolicyRequested = tearingEligible(tearingView);
+    // The fullscreen window's rule can override the output's direct scanout policy. Set before the scene's damage is
+    // read: a change damages the whole output, so this frame already switches between scanout and composition.
+    wlr_scene_output_set_direct_scanout_enabled(m_sceneOutput, directScanoutAllowed(tearingView));
 
     bool tearingFrameEligible = tearingPolicyRequested;
     if (!configuredTearingAllowed()) {

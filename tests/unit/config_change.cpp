@@ -1048,6 +1048,28 @@ UMBRIEL_TEST(directScanoutPolicyForcesOnlyItsRuntimeEffect) {
   Config onlyDefault;
   onlyDefault.outputs.push_back(before.outputs[0]);
   CHECK(ConfigEffects::between(onlyDefault, Config{}).directScanoutPolicy);
+
+  Config vetoedByRule = before;
+  WindowRule game;
+  game.appIdPatterns.add("^game$");
+  game.directScanout = false;
+  vetoedByRule.windowRules.push_back(game);
+  const ConfigEffects ruleEffects = ConfigEffects::between(before, vetoedByRule);
+  CHECK(ruleEffects.directScanoutPolicy);
+  CHECK(!ruleEffects.outputState);
+  CHECK(!ruleEffects.tearingPolicy);
+  CHECK(ConfigEffects::between(vetoedByRule, before).directScanoutPolicy);
+
+  Config changedMatcher = vetoedByRule;
+  changedMatcher.windowRules[0].appIdPatterns.add("^launcher$");
+  CHECK(ConfigEffects::between(vetoedByRule, changedMatcher).directScanoutPolicy);
+
+  // Rules that never decide direct scanout leave it alone.
+  Config unrelatedRule = before;
+  WindowRule opaque;
+  opaque.opacity = 0.9;
+  unrelatedRule.windowRules.push_back(opaque);
+  CHECK(!ConfigEffects::between(before, unrelatedRule).directScanoutPolicy);
 }
 
 UMBRIEL_TEST(vrrPolicyTracksFullscreenOnlyWhenRequested) {

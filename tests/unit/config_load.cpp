@@ -2717,6 +2717,29 @@ UMBRIEL_TEST(windowTearingOverrideLoadsAsAnOptionalBoolean) {
   CHECK(!store.config().windowRules[0].allowTearing);
 }
 
+UMBRIEL_TEST(windowDirectScanoutOverrideLoadsAsAnOptionalBoolean) {
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+
+  file.write("[[window_rule]]\nmatch.app_id = \"^game$\"\ndirect_scanout = false\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(store.config().windowRules.size(), size_t{1});
+  CHECK(store.config().windowRules[0].directScanout && !*store.config().windowRules[0].directScanout);
+
+  file.write("[[window_rule]]\ndirect_scanout = true\n");
+  CHECK(store.reload().success);
+  CHECK(store.config().windowRules[0].directScanout && *store.config().windowRules[0].directScanout);
+
+  file.write("[[window_rule]]\n");
+  CHECK(store.reload().success);
+  CHECK(!store.config().windowRules[0].directScanout);
+
+  file.write("[[window_rule]]\ndirect_scanout = \"no\"\n");
+  CHECK(store.reload().success);
+  CHECK(!store.config().windowRules[0].directScanout);
+}
+
 UMBRIEL_TEST(windowRuleFloatingSizeTablesLoadIndependentAxesAndClamp) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();

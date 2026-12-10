@@ -13,6 +13,14 @@ direct_scanout = false
 
 The change applies on reload. Disabling direct scanout can increase GPU use and power consumption.
 
+To disable it for a single application, or to allow it for one on an output that disables it, set `direct_scanout` in a [window rule](window-rules-behavior.md#games). The rule applies while the window is fullscreen on the output and overrides the output setting in either direction:
+
+```toml
+[[window_rule]]
+match.app_id = "^game\\.exe$"
+direct_scanout = false
+```
+
 Set `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1` before starting Umbriel to disable direct scanout on every output.
 
 `umbriel outputs` shows whether it engages:
@@ -50,7 +58,7 @@ When it is inactive, the reason is the first condition that ruled it out:
 
 | Reason             | Meaning                                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `disabled`         | `direct_scanout = false`, or `WLR_SCENE_DISABLE_DIRECT_SCANOUT` is set.                                                        |
+| `disabled`         | `direct_scanout = false` on the output or the fullscreen window's rule, or `WLR_SCENE_DISABLE_DIRECT_SCANOUT` is set.          |
 | `no_candidate`     | Nothing is on the output, or what is visible is not a client buffer.                                                           |
 | `composited`       | More than one surface is visible: overlays, popups, borders, a translucent window, or a window that does not cover the output. |
 | `effects`          | A screen, window, or animation effect is drawing on the output.                                                                |
